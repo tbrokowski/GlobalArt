@@ -1,0 +1,25 @@
+FROM python:3.11-slim
+
+ENV PIP_NO_CACHE_DIR=off \
+    PIP_DISABLE_PIP_VERSION_CHECK=on \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+# Install system deps
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy dependency manifests first for better caching
+COPY pyproject.toml requirements.txt README.md ./
+RUN pip install --upgrade pip \
+    && pip install -r requirements.txt \
+    && pip install -e .
+
+# Copy the rest of the repo
+COPY . /app
+
+EXPOSE 8501
+ENV STREAMLIT_SERVER_HEADLESS=true
+CMD ["streamlit", "run", "src/health_ca_marl/visualization/interface.py", "--server.port=8501", "--server.address=0.0.0.0"]

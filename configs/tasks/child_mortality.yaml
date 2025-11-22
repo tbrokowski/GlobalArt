@@ -1,0 +1,97 @@
+# Under-5 Mortality Rate Visualization Task
+
+task_name: "child_mortality_gradient"
+description: "Visualizing under-5 mortality rates with gradient patterns"
+
+# Data configuration
+data:
+  indicator: "SH.DYN.MORT"  # World Bank indicator
+  data_source: "WORLD_BANK"
+  num_countries: 50
+  time_range:
+    start_year: 1990
+    end_year: 2020
+  normalization: "log_minmax"  # Log scale for mortality rates
+  target_range: [0.0, 1.0]
+
+# Environment configuration
+environment:
+  grid_size: 224
+  action_delta: 10
+  micro_steps_per_macro: 50
+  neighborhood_size: 5
+  
+  constraints:
+    brightness_sum:
+      weight: 1.2
+      scaling_constant: 1000000
+    
+    centroids:
+      n_clusters: 12
+      method: "kmeans"
+      weight: 0.6
+      palette_fn: "mortality_gradient_palette"
+    
+    smoothness:
+      spatial_weight: 0.4
+      temporal_weight: 0.25
+    
+    entropy_bonus: 0.02
+
+# Model configuration
+model:
+  actor:
+    type: "FactorizedPixelActor"
+    hidden_dim: 128
+  
+  critic:
+    type: "MultiScaleCritic"
+    hidden_dim: 256
+  
+  embeddings:
+    country_embed_dim: 32
+    indicator_embed_dim: 16
+
+# Training configuration
+training:
+  num_updates: 15000
+  num_epochs: 4
+  num_mini_batches: 4
+  learning_rate: 0.0003
+  
+  clip_ratio: 0.2
+  value_loss_coef: 0.5
+  entropy_coef: 0.02
+  max_grad_norm: 0.5
+  
+  gamma: 0.99
+  gae_lambda: 0.95
+  
+  num_agents_sample: 1536
+  rollout_length: 50
+  
+  checkpoint_interval: 500
+  checkpoint_dir: "./checkpoints/child_mortality"
+  
+  log_interval: 10
+  use_wandb: false
+  wandb_project: "health_ca_marl"
+  wandb_run_name: "child_mortality_v1"
+
+# Visualization configuration
+visualization:
+  palette_mapping:
+    low_color: [50, 255, 50]     # Bright green for low mortality
+    mid_color: [255, 255, 100]   # Yellow for medium
+    high_color: [255, 50, 50]    # Red for high mortality
+  
+  grid_layout:
+    rows: 5
+    cols: 10
+    padding: 5
+  
+  playback:
+    fps: 30
+    loop: true
+    show_metrics: true
+    metric_overlay_position: "top-right"

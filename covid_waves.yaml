@@ -1,0 +1,98 @@
+# COVID-19 Cases Visualization Task
+
+task_name: "covid_waves"
+description: "Visualizing COVID-19 pandemic waves with high temporal resolution"
+
+# Data configuration
+data:
+  indicator: "new_cases_smoothed_per_million"
+  data_source: "OWID"
+  num_countries: 30
+  time_range:
+    start_year: 2020
+    end_year: 2023
+  normalization: "log_minmax"
+  target_range: [0.0, 1.0]
+
+# Environment configuration
+environment:
+  grid_size: 224
+  action_delta: 15  # Allow faster changes for daily data
+  micro_steps_per_macro: 30  # Fewer micro-steps since we have daily data
+  neighborhood_size: 5
+  
+  constraints:
+    brightness_sum:
+      weight: 1.0
+      scaling_constant: 800000
+    
+    centroids:
+      n_clusters: 6
+      method: "spatial"
+      weight: 0.4
+      palette_fn: "covid_wave_palette"
+    
+    smoothness:
+      spatial_weight: 0.25
+      temporal_weight: 0.15  # Allow more variation for wave patterns
+    
+    entropy_bonus: 0.015
+
+# Model configuration
+model:
+  actor:
+    type: "PixelActor"
+    hidden_dim: 96  # Smaller for faster training on daily data
+  
+  critic:
+    type: "LightweightCritic"
+    hidden_dim: 192
+  
+  embeddings:
+    country_embed_dim: 24
+    indicator_embed_dim: 12
+
+# Training configuration
+training:
+  num_updates: 8000
+  num_epochs: 3
+  num_mini_batches: 4
+  learning_rate: 0.0005
+  
+  clip_ratio: 0.2
+  value_loss_coef: 0.4
+  entropy_coef: 0.015
+  max_grad_norm: 0.5
+  
+  gamma: 0.98
+  gae_lambda: 0.95
+  
+  num_agents_sample: 896
+  rollout_length: 30
+  
+  checkpoint_interval: 400
+  checkpoint_dir: "./checkpoints/covid_waves"
+  
+  log_interval: 10
+  use_wandb: true
+  wandb_project: "health_ca_marl"
+  wandb_run_name: "covid_waves_v1"
+
+# Visualization configuration
+visualization:
+  palette_mapping:
+    low_color: [20, 20, 100]     # Dark blue for low cases
+    mid_color: [200, 100, 50]    # Orange for medium
+    high_color: [255, 30, 30]    # Bright red for high cases
+  
+  grid_layout:
+    rows: 5
+    cols: 6
+    padding: 3
+  
+  playback:
+    fps: 60  # Higher FPS for daily data
+    loop: true
+    show_metrics: true
+    metric_overlay_position: "bottom-right"
+    show_date: true  # Show actual dates for COVID data

@@ -1,0 +1,103 @@
+# TB Incidence Visualization Task Configuration
+
+task_name: "tb_incidence_breathing"
+description: "Visualizing TB incidence across high-burden countries"
+
+# Data configuration
+data:
+  indicator: "TB_INCIDENCE"
+  data_source: "WHO_GHO"  # WHO_GHO, WORLD_BANK, OWID
+  num_countries: 50
+  time_range:
+    start_year: 1990
+    end_year: 2020
+  normalization: "minmax"  # minmax, zscore, log_minmax
+  target_range: [0.0, 1.0]
+
+# Environment configuration
+environment:
+  grid_size: 224
+  action_delta: 10
+  micro_steps_per_macro: 50
+  neighborhood_size: 5
+  
+  # Constraint weights
+  constraints:
+    brightness_sum:
+      weight: 1.0
+      scaling_constant: 1000000
+    
+    centroids:
+      n_clusters: 8
+      method: "spatial"  # spatial or kmeans
+      weight: 0.5
+      palette_fn: "tb_incidence_palette"
+    
+    smoothness:
+      spatial_weight: 0.3
+      temporal_weight: 0.2
+    
+    entropy_bonus: 0.01
+
+# Model configuration
+model:
+  actor:
+    type: "PixelActor"  # PixelActor or FactorizedPixelActor
+    hidden_dim: 128
+  
+  critic:
+    type: "LightweightCritic"  # GlobalCritic, LightweightCritic, MultiScaleCritic
+    hidden_dim: 256
+  
+  embeddings:
+    country_embed_dim: 32
+    indicator_embed_dim: 16
+
+# Training configuration
+training:
+  num_updates: 10000
+  num_epochs: 4
+  num_mini_batches: 4
+  learning_rate: 0.0003
+  
+  # PPO parameters
+  clip_ratio: 0.2
+  value_loss_coef: 0.5
+  entropy_coef: 0.01
+  max_grad_norm: 0.5
+  
+  # GAE parameters
+  gamma: 0.99
+  gae_lambda: 0.95
+  
+  # Sampling
+  num_agents_sample: 1024
+  rollout_length: 50
+  
+  # Checkpointing
+  checkpoint_interval: 500
+  checkpoint_dir: "./checkpoints/tb_incidence"
+  
+  # Logging
+  log_interval: 10
+  use_wandb: false
+  wandb_project: "health_ca_marl"
+  wandb_run_name: "tb_incidence_v1"
+
+# Visualization configuration
+visualization:
+  palette_mapping:
+    low_color: [100, 150, 255]   # Cool blue for low incidence
+    mid_color: [150, 255, 150]   # Green for medium
+    high_color: [255, 100, 100]  # Warm red for high incidence
+  
+  grid_layout:
+    rows: 5
+    cols: 10
+    padding: 5
+  
+  playback:
+    fps: 30
+    loop: true
+    show_metrics: true
+    metric_overlay_position: "bottom"
